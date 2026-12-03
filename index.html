@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centinela Costero - Monitoreo SAT</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.4s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#f0f9ff] text-[#0f172a] antialiased min-h-screen p-4 md:p-8 font-sans">
+
+    <!-- Header -->
+    <header class="w-full max-w-7xl mx-auto mb-8 flex flex-col md:flex-row items-center justify-between gap-4 border-b border-sky-200 pb-6">
+        <div>
+            <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight">
+                Centinela <span class="text-[#0d9488]">Costero</span>
+            </h1>
+            <p class="text-slate-500 mt-1 font-medium">Sistema de Alerta Temprana Satelital · Chuburná Puerto</p>
+        </div>
+        <div class="flex flex-col items-end gap-2">
+            <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm border border-sky-100">
+                <span class="w-3 h-3 rounded-full bg-[#0d9488] animate-pulse"></span>
+                <span class="text-sm font-bold text-slate-700">Sentinel-2 · Monitoreo Público</span>
+            </div>
+            <button onclick="toggleView()" id="btnToggleView" class="text-sm text-[#0d9488] hover:text-[#0f766e] font-semibold underline decoration-2 underline-offset-4 transition-colors">
+                ¿Cómo funciona esta tecnología? (Leer más)
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="w-full max-w-7xl mx-auto">
+        
+        <!-- VISTA 1: Dashboard -->
+        <div id="dashboard-view" class="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-fade-in">
+        
+        <!-- COLUMNA IZQUIERDA: Imagen Satelital Real Sentinel-2 -->
+        <section class="flex flex-col h-full">
+            <div class="bg-white shadow-lg rounded-2xl flex flex-col overflow-hidden border border-sky-100 h-full">
+                <!-- Cabecera de la tarjeta satelital -->
+                <div class="bg-[#0f172a] text-white px-6 py-4 flex justify-between items-center">
+                    <h2 class="font-semibold flex items-center gap-2">
+                        <svg class="w-5 h-5 text-[#0d9488]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Captura Satelital · Chuburná
+                    </h2>
+                    <span id="badgeFechaSatelite" class="text-xs bg-white/20 px-2.5 py-1 rounded">Cargando captura...</span>
+                </div>
+
+                <!-- Visor exclusivo de la imagen satelital recortada -->
+                <div class="relative w-full flex-grow min-h-[420px] bg-slate-900 flex items-center justify-center overflow-hidden">
+                    <img 
+                        id="imgSatelital"
+                        src="sentinel_chuburna.png" 
+                        alt="Imagen satelital Sentinel-2 de Chuburná Puerto, Yucatán"
+                        class="w-full h-full object-cover"
+                        onerror="this.classList.add('hidden'); document.getElementById('placeholderSatelite').classList.remove('hidden');">
+                    
+                    <div id="placeholderSatelite" class="hidden text-center p-6 text-slate-300">
+                        <p class="font-bold text-base mb-1">Aún no se ha generado la captura satelital</p>
+                        <p class="text-xs text-slate-400">Ejecuta el flujo automático en GitHub Actions para descargar la primera imagen de Sentinel-2.</p>
+                    </div>
+
+                    <!-- Etiqueta flotante de coordenadas -->
+                    <div class="absolute bottom-3 left-3 bg-[#0f172a]/85 backdrop-blur-sm text-white text-xs px-3 py-1.5 rounded-lg border border-white/10">
+                        Zona: Chuburná Puerto · Buffer marino 1,500 m (21.28°N, 89.82°O)
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: Controles y Datos -->
+        <section class="flex flex-col gap-6">
+            
+            <!-- Tarjeta 1: Configuración -->
+            <div class="bg-white shadow-lg rounded-2xl p-6 border border-sky-100">
+                <h3 class="font-semibold text-lg border-b border-slate-100 pb-3 mb-4 flex items-center gap-2 text-slate-700">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    Configuración del Sistema
+                </h3>
+                <div class="flex items-center gap-4">
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-slate-500 mb-1">
+                            Umbral crítico de Clorofila-a (mg/m³)
+                        </label>
+                        <p class="text-xs text-slate-400">Actualización automática cada 8 horas sin necesidad de iniciar sesión.</p>
+                    </div>
+                    <input type="number" id="umbralInput" value="10.0" readonly disabled
+                        class="w-24 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xl text-center text-slate-600 cursor-not-allowed">
+                </div>
+            </div>
+
+            <!-- Tarjeta 2: Botón de Recarga Directa -->
+            <button id="btnRecargar" onclick="cargarDatosSatelitales()" class="w-full bg-[#0f172a] hover:bg-[#1e293b] text-white font-bold py-5 px-6 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-3 active:scale-95 group">
+                <svg class="w-6 h-6 text-[#0d9488]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                <span class="text-lg">Actualizar vista satelital</span>
+            </button>
+
+            <!-- Tarjeta 3: Métricas Extraídas -->
+            <div class="bg-white shadow-lg rounded-2xl p-6 border border-sky-100 flex flex-col gap-4">
+                <h3 class="font-semibold text-lg border-b border-slate-100 pb-2 flex justify-between items-center text-slate-700">
+                    Métricas Extraídas (Sentinel-2)
+                    <span id="horaActualizacion" class="text-xs font-normal text-slate-400 bg-slate-50 px-2 py-1 rounded">Cargando...</span>
+                </h3>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- 1. NDCI (Sentinel-2) -->
+                    <div class="bg-slate-50 rounded-xl p-4 flex flex-col justify-center items-center text-center border border-slate-100">
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 mb-1">Sentinel-2</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Índice Algal (NDCI)</span>
+                        <div class="mt-1">
+                            <span id="valNDCI" class="text-2xl font-extrabold text-[#0f172a]">--</span>
+                        </div>
+                        <span id="estadoNDCI" class="text-[11px] text-slate-500 mt-1">Consultando...</span>
+                    </div>
+
+                    <!-- 2. Turbidez / NDTI (Sentinel-2) -->
+                    <div class="bg-slate-50 rounded-xl p-4 flex flex-col justify-center items-center text-center border border-slate-100">
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 mb-1">Sedimentos</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Turbidez (NDTI)</span>
+                        <div class="mt-1">
+                            <span id="valNDTI" class="text-2xl font-extrabold text-[#0f172a]">--</span>
+                        </div>
+                        <span id="estadoNDTI" class="text-[11px] text-slate-500 mt-1">Consultando...</span>
+                    </div>
+
+                    <!-- 3. Clorofila-a Estimada -->
+                    <div class="bg-slate-50 rounded-xl p-4 flex flex-col justify-center items-center text-center border border-slate-100">
+                        <svg class="w-6 h-6 text-[#0d9488] mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Clorofila-a Est.</span>
+                        <div class="mt-1">
+                            <span id="valChla" class="text-2xl font-extrabold text-[#0f172a]">--</span>
+                            <span class="text-slate-400 font-bold text-sm">mg/m³</span>
+                        </div>
+                    </div>
+
+                    <!-- 4. Nubosidad en Zona -->
+                    <div class="bg-slate-50 rounded-xl p-4 flex flex-col justify-center items-center text-center border border-slate-100">
+                        <svg class="w-6 h-6 text-sky-500 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path></svg>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Nubosidad</span>
+                        <div class="mt-1">
+                            <span id="valNubes" class="text-2xl font-extrabold text-[#0f172a]">--</span>
+                            <span class="text-slate-400 font-bold text-sm">%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tarjeta 4: Estado y Alerta -->
+            <div id="statusContainer" class="bg-white shadow-lg rounded-2xl p-6 border-2 border-transparent text-center transition-all duration-500">
+                <div id="statusIcon" class="mx-auto w-10 h-10 mb-3 text-slate-300">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <h2 id="statusTitle" class="font-bold text-xl text-slate-500 mb-1">Cargando último reporte satelital...</h2>
+                <p id="statusDesc" class="text-sm font-medium text-slate-400">Obteniendo métricas públicas de Chuburná Puerto.</p>
+            </div>
+
+        </section>
+        </div> <!-- Fin de la Vista 1 -->
+
+        <!-- VISTA 2: Sección Educativa Enriquecida -->
+        <div id="info-view" class="hidden flex-col gap-8 animate-fade-in">
+            <!-- Botón Volver -->
+            <div>
+                <button onclick="toggleView()" class="flex items-center gap-2 text-slate-600 hover:text-[#0f172a] font-bold transition-colors bg-white px-5 py-2 rounded-xl shadow-sm border border-sky-200 w-max">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    Volver al Dashboard
+                </button>
+            </div>
+            
+            <h2 class="text-2xl md:text-3xl font-extrabold text-[#0f172a] border-b border-sky-200 pb-4">
+                Entendiendo nuestro monitoreo costero
+            </h2>
+
+            <!-- 1. Semáforo Interactivo de Marea Roja -->
+            <div class="bg-white rounded-2xl p-6 md:p-8 shadow-lg border border-sky-100">
+                <h3 class="text-xl font-bold text-slate-800 mb-1">Semáforo de Marea Roja</h3>
+                <p class="text-slate-500 text-sm mb-5">Haz clic en cada nivel para conocer las recomendaciones de seguridad en Chuburná.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                    <button onclick="mostrarNivel('verde')" class="py-3 px-4 rounded-xl font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">
+                        🟢 Nivel Bajo
+                    </button>
+                    <button onclick="mostrarNivel('amarillo')" class="py-3 px-4 rounded-xl font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 transition">
+                        🟡 Precaución
+                    </button>
+                    <button onclick="mostrarNivel('rojo')" class="py-3 px-4 rounded-xl font-bold bg-rose-100 text-rose-800 hover:bg-rose-200 transition">
+                        🔴 Alerta Roja
+                    </button>
+                </div>
+
+                <div id="panel-semaforo" class="p-5 rounded-xl bg-emerald-50 border border-emerald-200 text-slate-700 transition-all">
+                    <h4 class="font-bold text-emerald-900 text-lg mb-1">🟢 Condiciones Normales</h4>
+                    <p class="text-sm">Concentración normal de fitoplancton. Es seguro nadar, pescar y consumir mariscos de fuentes confiables.</p>
+                </div>
+            </div>
+
+            <!-- 2. Galería Visual: ¿Cómo se ve la Marea Roja? -->
+            <div class="bg-white rounded-2xl p-6 md:p-8 shadow-lg border border-sky-100">
+                <h3 class="text-xl font-bold text-slate-800 mb-1">¿Cómo se ve la Marea Roja en la costa?</h3>
+                <p class="text-slate-500 text-sm mb-6">Ejemplos visuales de cómo cambia el color del mar y la orilla durante un florecimiento algal.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Foto 1 -->
+                    <figure class="rounded-xl overflow-hidden border border-slate-100 bg-slate-50 flex flex-col">
+                        <div class="aspect-video bg-sky-100 overflow-hidden">
+                            <img src="img/marea-1.jpg" alt="Mancha de marea roja vista desde la playa" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300">
+                        </div>
+                        <figcaption class="p-4">
+                            <h4 class="font-bold text-slate-800 text-sm">Cambio de coloración en la orilla</h4>
+                            <p class="text-xs text-slate-500 mt-1">Tonos rojizos o marrones causados por la alta densidad de microalgas.</p>
+                        </figcaption>
+                    </figure>
+
+                    <!-- Foto 2 -->
+                    <figure class="rounded-xl overflow-hidden border border-slate-100 bg-slate-50 flex flex-col">
+                        <div class="aspect-video bg-sky-100 overflow-hidden">
+                            <img src="img/marea-2.jpg" alt="Vista aérea de florecimiento algal" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300">
+                        </div>
+                        <figcaption class="p-4">
+                            <h4 class="font-bold text-slate-800 text-sm">Manchas vistas desde el aire</h4>
+                            <p class="text-xs text-slate-500 mt-1">Así es como los satélites detectan la extensión real de las manchas mar adentro.</p>
+                        </figcaption>
+                    </figure>
+
+                    <!-- Foto 3 -->
+                    <figure class="rounded-xl overflow-hidden border border-slate-100 bg-slate-50 flex flex-col">
+                        <div class="aspect-video bg-sky-100 overflow-hidden">
+                            <img src="img/marea-3.jpg" alt="Espuma y microalgas en la costa" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300">
+                        </div>
+                        <figcaption class="p-4">
+                            <h4 class="font-bold text-slate-800 text-sm">Impacto en la fauna costera</h4>
+                            <p class="text-xs text-slate-500 mt-1">La falta de oxígeno (hipoxia) obliga a peces y especies marinas a acercarse a la playa.</p>
+                        </figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <!-- 3. Comparativa rápida: Agua Sana vs. Marea Roja -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-sky-100/70 border border-sky-200 rounded-2xl p-6 shadow-sm">
+                    <h3 class="font-bold text-sky-900 text-lg mb-2">🌊 Agua Costera Sana</h3>
+                    <ul class="text-sm text-sky-900/80 space-y-2 list-disc list-inside">
+                        <li>El fitoplancton existe en equilibrio y produce oxígeno.</li>
+                        <li>Niveles de Clorofila-a estables y NDCI cercano o menor a 0.</li>
+                        <li>Sin olor desagradable ni espuma espesa en la orilla.</li>
+                    </ul>
+                </div>
+                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 shadow-sm">
+                    <h3 class="font-bold text-rose-900 text-lg mb-2">🦠 Florecimiento Algal (Marea Roja)</h3>
+                    <ul class="text-sm text-rose-900/80 space-y-2 list-disc list-inside">
+                        <li>Explosión masiva de microalgas por calor y exceso de nutrientes.</li>
+                        <li>El agua puede verse rojiza, marrón o verde intenso.</li>
+                        <li>Agota el oxígeno del agua (hipoxia) y puede liberar toxinas.</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- 4. Grid de Tarjetas Informativas Originales -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- Tarjeta 1: Frecuencia del Satélite -->
+                <div class="bg-white shadow-lg rounded-2xl p-6 border border-sky-100 flex flex-col h-full">
+                    <div class="w-12 h-12 bg-teal-50 text-[#0d9488] rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-2">¿Cómo monitorea el Satélite?</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed flex-grow">
+                        A diferencia de una cámara de seguridad que transmite video en vivo, los satélites Sentinel toman <strong>"fotografías químicas" de nuestras costas</strong>. Al escanear la luz y el calor invisibles, nos entregan un diagnóstico preciso, garantizando un monitoreo constante y económicamente viable.
+                    </p>
+                </div>
+
+                <!-- Tarjeta 2: Entendiendo los Píxeles -->
+                <div class="bg-white shadow-lg rounded-2xl p-6 border border-sky-100 flex flex-col h-full">
+                    <div class="w-12 h-12 bg-blue-50 text-blue-500 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path></svg>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-2">¿Qué es un "Píxel" Satelital?</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed flex-grow">
+                        Cada "píxel" en Sentinel-2 logra un detalle de hasta <strong>10x10 metros</strong>. Esto nos permite evaluar la franja costera de Chuburná con alta precisión y confirmar manchas muy cerca de la playa.
+                    </p>
+                </div>
+
+                <!-- Tarjeta 3: Marea Roja -->
+                <div class="bg-white shadow-lg rounded-2xl p-6 border border-sky-100 flex flex-col h-full">
+                    <div class="w-12 h-12 bg-red-50 text-red-500 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-2">¿Qué es la Marea Roja?</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed flex-grow">
+                        Es un fenómeno causado por la sobrepoblación y crecimiento descontrolado de <strong>microalgas tóxicas</strong> en el mar. Al multiplicarse tan rápido en un solo espacio, estas algas agotan el oxígeno disponible en el agua, provocando la asfixia de peces y poniendo en riesgo la salud pública.
+                    </p>
+                </div>
+
+                <!-- Tarjeta 4: Niveles -->
+                <div class="bg-white shadow-lg rounded-2xl p-6 border border-sky-100 flex flex-col h-full">
+                    <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-2">¿Cómo leemos los datos?</h3>
+                    <ul class="text-slate-600 text-sm leading-relaxed space-y-2">
+                        <li>
+                            <strong class="text-[#0d9488]">Clorofila-a & NDCI:</strong> Miden la concentración de algas en el agua.<br>
+                            <span class="inline-block mt-1 px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded text-xs font-semibold">0 - 2: Nivel Sano</span>
+                            <span class="inline-block mt-1 ml-1 px-2 py-0.5 bg-red-100 text-red-800 rounded text-xs font-semibold">Más de 10: Peligro</span>
+                        </li>
+                        <li>
+                            <strong class="text-amber-600">Turbidez (NDTI):</strong> Distingue si el mar está turbio por arena revuelta o realmente por algas.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 5. Videoteca Educativa (3 Videos Uniformes) -->
+            <div class="bg-white rounded-2xl p-6 md:p-8 shadow-lg border border-sky-100">
+                <h3 class="text-xl font-bold text-slate-800 mb-1">Aprende en video</h3>
+                <p class="text-slate-500 text-sm mb-6">Cápsulas informativas sobre la marea roja, sus efectos y cómo proteger nuestras costas.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Video 1 -->
+                    <div class="flex flex-col bg-slate-50 rounded-xl overflow-hidden border border-slate-100">
+                        <div class="aspect-video bg-slate-900">
+                            <iframe class="w-full h-full"
+                                src="https://www.youtube.com/embed/stf_1mpEIUM"
+                                title="Video educativo 1"
+                                frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <div class="p-4 flex flex-col flex-grow justify-between">
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">Cápsula 1: Entendiendo la Marea Roja</h4>
+                                <p class="text-xs text-slate-500 mt-1">Conoce cómo se origina este fenómeno marino y qué factores lo detonan.</p>
+                            </div>
+                            <a href="https://www.youtube.com/watch?v=stf_1mpEIUM" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0d9488] hover:underline">
+                                Ver en YouTube ↗
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Video 2 -->
+                    <div class="flex flex-col bg-slate-50 rounded-xl overflow-hidden border border-slate-100">
+                        <div class="aspect-video bg-slate-900">
+                            <iframe class="w-full h-full"
+                                src="https://www.youtube.com/embed/O1PwPNrwdfA"
+                                title="Video educativo 2"
+                                frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <div class="p-4 flex flex-col flex-grow justify-between">
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">Cápsula 2: Impacto y Prevención</h4>
+                                <p class="text-xs text-slate-500 mt-1">Riesgos para la fauna, la pesca y medidas clave para cuidar tu salud.</p>
+                            </div>
+                            <a href="https://www.youtube.com/watch?v=O1PwPNrwdfA" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0d9488] hover:underline">
+                                Ver en YouTube ↗
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Video 3 -->
+                    <div class="flex flex-col bg-slate-50 rounded-xl overflow-hidden border border-slate-100">
+                        <div class="aspect-video bg-slate-900">
+                            <iframe class="w-full h-full"
+                                src="https://www.youtube.com/embed/PVPXJKMIduM"
+                                title="Video educativo 3"
+                                frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <div class="p-4 flex flex-col flex-grow justify-between">
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">Cápsula 3: Monitoreo y Ciencia</h4>
+                                <p class="text-xs text-slate-500 mt-1">Cómo la tecnología y la vigilancia costera ayudan a reaccionar a tiempo.</p>
+                            </div>
+                            <a href="https://www.youtube.com/watch?v=PVPXJKMIduM" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0d9488] hover:underline">
+                                Ver en YouTube ↗
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. Preguntas Frecuentes (6 Preguntas en Acordeón) -->
+            <div class="bg-white rounded-2xl p-6 md:p-8 shadow-lg border border-sky-100 space-y-3">
+                <h3 class="text-xl font-bold text-slate-800 mb-4">Preguntas frecuentes</h3>
+
+                <details class="group border border-slate-200 rounded-xl p-4 cursor-pointer">
+                    <summary class="font-semibold text-slate-800 list-none flex justify-between items-center">
+                        ¿La marea roja siempre es de color rojo?
+                        <span class="transition group-open:rotate-180 text-[#0d9488]">▼</span>
+                    </summary>
+                    <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+                        No. Dependiendo del tipo de microalga, el agua puede verse verde brillante, café, amarillenta o incluso transparente mientras ya contiene toxinas. Por eso usamos sensores satelitales y no solo la vista.
+                    </p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-xl p-4 cursor-pointer">
+                    <summary class="font-semibold text-slate-800 list-none flex justify-between items-center">
+                        ¿Cocinar los mariscos elimina las toxinas de la marea roja?
+                        <span class="transition group-open:rotate-180 text-[#0d9488]">▼</span>
+                    </summary>
+                    <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+                        No. Las biotoxinas marinas (especialmente en moluscos filtradores como almejas, ostiones y mejillones) resisten el calor, el limón y la congelación. Si hay veda sanitaria, no se deben consumir.
+                    </p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-xl p-4 cursor-pointer">
+                    <summary class="font-semibold text-slate-800 list-none flex justify-between items-center">
+                        ¿Por qué importa medir la turbidez?
+                        <span class="transition group-open:rotate-180 text-[#0d9488]">▼</span>
+                    </summary>
+                    <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+                        La turbidez (NDTI) evita falsas alarmas cuando el oleaje simplemente levanta arena en la costa y permite distinguir sedimento suspendido de una verdadera floración de algas.
+                    </p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-xl p-4 cursor-pointer">
+                    <summary class="font-semibold text-slate-800 list-none flex justify-between items-center">
+                        ¿Qué síntomas puede provocar entrar al mar durante una marea roja?
+                        <span class="transition group-open:rotate-180 text-[#0d9488]">▼</span>
+                    </summary>
+                    <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+                        El contacto directo con el agua o respirar la brisa marina cargada de aerosoles puede causar irritación en ojos, nariz y garganta, tos seca o comezón en la piel, especialmente en personas con asma o alergias.
+                    </p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-xl p-4 cursor-pointer">
+                    <summary class="font-semibold text-slate-800 list-none flex justify-between items-center">
+                        ¿Cuánto tiempo suele durar un evento de marea roja?
+                        <span class="transition group-open:rotate-180 text-[#0d9488]">▼</span>
+                    </summary>
+                    <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+                        Su duración es variable: puede disiparse en unos pocos días si cambian los vientos y las corrientes marinas, o extenderse durante varias semanas si el agua permanece cálida y rica en nutrientes.
+                    </p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-xl p-4 cursor-pointer">
+                    <summary class="font-semibold text-slate-800 list-none flex justify-between items-center">
+                        ¿Qué debo hacer si veo peces o especies marinas varadas en la playa?
+                        <span class="transition group-open:rotate-180 text-[#0d9488]">▼</span>
+                    </summary>
+                    <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+                        No los toques ni los recojas para consumo, y mantén a tus mascotas alejadas de la orilla. Repórtalo a las autoridades municipales o a Protección Civil para que tomen muestras y realicen la limpieza de forma segura.
+                    </p>
+                </details>
+            </div>
+
+            <!-- Banner de Reflexión Ambiental -->
+            <div class="bg-teal-50/70 border-l-4 border-[#0d9488] p-6 rounded-r-2xl shadow-sm flex items-start gap-4">
+                <div class="mt-1 text-[#0d9488]">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-teal-900 mb-2">Un mensaje para nuestra comunidad</h3>
+                    <p class="text-teal-800 text-sm leading-relaxed">
+                        Nuestras costas son el corazón de Yucatán. Un ecosistema marino sano no solo garantiza la pesca y sostiene la economía local, sino que mantiene el equilibrio natural de nuestro entorno. Esta plataforma tecnológica nos ayuda a prevenir y reaccionar a tiempo ante emergencias costeras, pero el verdadero cambio empieza en tierra firme: reduciendo nuestros desechos, cuidando el agua que vertimos y protegiendo el mar que nos da vida.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Lógica de JavaScript -->
+    <script>
+        function toggleView() {
+            const dashboardView = document.getElementById('dashboard-view');
+            const infoView = document.getElementById('info-view');
+            const btnToggleView = document.getElementById('btnToggleView');
+
+            dashboardView.classList.toggle('hidden');
+            infoView.classList.toggle('hidden');
+            infoView.classList.toggle('flex');
+
+            if (dashboardView.classList.contains('hidden')) {
+                btnToggleView.classList.add('hidden');
+            } else {
+                btnToggleView.classList.remove('hidden');
+            }
+        }
+
+        function mostrarNivel(nivel) {
+            const panel = document.getElementById('panel-semaforo');
+            const contenido = {
+                verde: {
+                    clases: 'p-5 rounded-xl bg-emerald-50 border border-emerald-200 text-slate-700 transition-all',
+                    titulo: '🟢 Condiciones Normales',
+                    texto: 'Concentración normal de fitoplancton. Es seguro nadar, pescar y consumir mariscos de fuentes confiables.'
+                },
+                amarillo: {
+                    clases: 'p-5 rounded-xl bg-amber-50 border border-amber-200 text-slate-700 transition-all',
+                    titulo: '🟡 Precaución / Monitoreo Activo',
+                    texto: 'Se detecta un aumento inusual de clorofila o NDCI. Evita recolectar moluscos en la orilla y mantente atento a los avisos de salud locales.'
+                },
+                rojo: {
+                    clases: 'p-5 rounded-xl bg-rose-50 border border-rose-200 text-slate-700 transition-all',
+                    titulo: '🔴 Alerta de Marea Roja',
+                    texto: 'Floración algal confirmada. Evita meterte al mar si notas irritación en ojos o garganta, no toques peces varados y respeta las vedas sanitarias de mariscos.'
+                }
+            };
+
+            panel.className = contenido[nivel].clases;
+            panel.innerHTML = `<h4 class="font-bold text-lg mb-1">${contenido[nivel].titulo}</h4><p class="text-sm">${contenido[nivel].texto}</p>`;
+        }
+
+        async function cargarDatosSatelitales() {
+            const cacheBuster = `?t=${Date.now()}`;
+            const imgSatelital = document.getElementById('imgSatelital');
+            imgSatelital.classList.remove('hidden');
+            document.getElementById('placeholderSatelite').classList.add('hidden');
+            imgSatelital.src = `sentinel_chuburna.png${cacheBuster}`;
+
+            try {
+                const response = await fetch(`datos.json${cacheBuster}`);
+                if (!response.ok) throw new Error('No se encontró datos.json');
+                const data = await response.json();
+
+                document.getElementById('badgeFechaSatelite').innerText = `Captura: ${data.fecha_satelite || 'Reciente'}`;
+                document.getElementById('horaActualizacion').innerText = data.fecha_ejecucion || 'Actualizado';
+
+                const ndci = data.metricas?.ndci;
+                const ndti = data.metricas?.ndti;
+                const chla = data.metricas?.clorofila_estimada;
+                const nubes = data.nubosidad_porcentaje;
+
+                if (ndci !== null && ndci !== undefined) {
+                    document.getElementById('valNDCI').innerText = ndci.toFixed(3);
+                    document.getElementById('estadoNDCI').innerText =
+                        ndci > 0.1 ? '⚠️ Alta concentración' :
+                        ndci > 0.0 ? '🟡 Presencia moderada' : '🟢 Sin floración densa';
+                }
+
+                if (ndti !== null && ndti !== undefined) {
+                    document.getElementById('valNDTI').innerText = ndti.toFixed(3);
+                    document.getElementById('estadoNDTI').innerText =
+                        ndti > 0.05 ? 'Agua turbia (sedimento)' : 'Agua clara';
+                }
+
+                if (nubes !== null && nubes !== undefined) {
+                    document.getElementById('valNubes').innerText = nubes.toFixed(1);
+                }
+
+                if (chla !== null && chla !== undefined) {
+                    document.getElementById('valChla').innerText = chla.toFixed(2);
+                    evaluarAlerta(chla);
+                }
+            } catch (error) {
+                console.warn('Esperando primer archivo datos.json:', error);
+                document.getElementById('badgeFechaSatelite').innerText = 'Sin datos aún';
+                document.getElementById('horaActualizacion').innerText = 'Pendiente de sincronización';
+                document.getElementById('statusTitle').innerText = 'Esperando primera ejecución satelital';
+                document.getElementById('statusDesc').innerText = 'Ejecuta el flujo en GitHub Actions para generar datos.json y sentinel_chuburna.png.';
+            }
+        }
+
+        function evaluarAlerta(chla) {
+            const umbral = parseFloat(document.getElementById('umbralInput').value) || 10.0;
+            const statusContainer = document.getElementById('statusContainer');
+            const statusIcon = document.getElementById('statusIcon');
+            const statusTitle = document.getElementById('statusTitle');
+            const statusDesc = document.getElementById('statusDesc');
+
+            if (chla >= umbral) {
+                statusContainer.className = 'bg-red-50 shadow-lg rounded-2xl p-6 text-center transition-all duration-500 border-2 border-red-500';
+                statusIcon.innerHTML = `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="text-red-500 w-10 h-10 mx-auto mb-3 animate-pulse"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+                statusTitle.className = 'font-extrabold text-2xl text-red-600 mb-1';
+                statusTitle.innerText = '⚠️ ALERTA CRÍTICA: MAREA ROJA DETECTADA';
+                statusDesc.className = 'text-sm font-bold text-red-500';
+                statusDesc.innerText = `El nivel estimado de clorofila superó el umbral configurado (${umbral} mg/m³).`;
+            } else {
+                statusContainer.className = 'bg-emerald-50 shadow-lg rounded-2xl p-6 text-center transition-all duration-500 border-2 border-emerald-400';
+                statusIcon.innerHTML = `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="text-emerald-500 w-10 h-10 mx-auto mb-3"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                statusTitle.className = 'font-extrabold text-2xl text-emerald-600 mb-1';
+                statusTitle.innerText = '✅ COSTA SEGURA';
+                statusDesc.className = 'text-sm font-bold text-emerald-500';
+                statusDesc.innerText = 'Niveles de reflectancia normales bajo el umbral límite en Chuburná.';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', cargarDatosSatelitales);
+    </script>
+</body>
+</html>
