@@ -1,8 +1,8 @@
 {
   "satelite": "Sentinel-2 (COPERNICUS/S2_SR_HARMONIZED)",
-  "fecha_satelite": "2026-12-04 16:37 UTC",
-  "fecha_ejecucion": "2026-12-06 10:43 (Hora México)",
-  "nubosidad_porcentaje": 28.2,
+  "fecha_satelite": "2026-12-06 16:37 UTC",
+  "fecha_ejecucion": "2026-12-06 18:59 (Hora México)",
+  "nubosidad_porcentaje": 15.5,
   "coordenadas": {
     "centro_leaflet": [
       21.28,
@@ -25,8 +25,8 @@
     "buffer_metros": 1500
   },
   "metricas": {
-    "ndci": -0.1182,
-    "ndti": -0.4568,
+    "ndci": -0.118,
+    "ndti": -0.5296,
     "clorofila_estimada": 1.91
   }
 }
